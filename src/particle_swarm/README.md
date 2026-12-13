@@ -1,74 +1,170 @@
-Particle Swarm Optimisation for Gas-Lift Production Optimisation
+Particle Swarm Optimisation (PSO)
 
-1. Overview
+Overview
 
-This directory contains the Particle Swarm Optimisation (PSO) implementation developed for gas-lift production optimisation.
+This directory contains the Particle Swarm Optimisation (PSO) implementation developed for gas-lift production optimisation. The algorithm uses XGBoost surrogate models to predict oil and gas production rates under different gas-lift injection strategies.
 
-The algorithm is used to identify gas-lift injection-rate profiles that improve production performance based on the specified optimisation objectives.
+The implementation includes two optimisation approaches:
 
-2. Algorithm Description
+- Single-objective PSO: optimises gas-lift injection for maximum cumulative oil production or minimum overall gas–oil ratio (GOR).
+- Multi-objective PSO (MOPSO): simultaneously maximises cumulative oil production and minimises overall GOR, generating a Pareto archive of non-dominated solutions.
 
-Particle Swarm Optimisation is a population-based metaheuristic algorithm inspired by the collective movement and search behaviour of social organisms.
+Methodology
 
-The algorithm represents candidate solutions as particles moving through a search space.
+1. Data preparation
 
-Each particle updates its position and velocity based on:
+The dataset is cleaned by removing missing observations and sorting the records chronologically.
 
-- Its own best-known position (personal best).
-- The best-known position identified by the swarm (global best).
-- An inertia component that influences the particle's previous movement.
+The data is divided into training and testing subsets using a chronological 70/30 split. MinMax scaling is applied, with the scalers fitted exclusively on the training data.
 
-Through repeated updates, the swarm explores the solution space in search of improved candidate solutions.
+Nine input features are used:
 
-3. Decision Variables
+1. Time
+2. Water Volume
+3. Water Cut (WC)
+4. Gas Lift Injection Volume
+5. Casing Pressure
+6. Tubing Pressure
+7. Active Pressure
+8. Line Pressure
+9. Sandface Pressure
 
-The decision variables represent the gas-lift injection-rate profile over the production period.
+The prediction targets are:
 
-Multiple control points are used to define the injection-rate profile, with intermediate values obtained through linear interpolation.
+- Oil production rate (stb/d)
+- Gas production rate (scf/d)
 
-This enables the optimisation algorithm to explore time-dependent gas-lift injection strategies.
+GOR is excluded from the input features because it may be derived from the oil and gas production targets, potentially introducing target leakage.
 
-4. Optimisation Objectives
+2. XGBoost surrogate models
 
-The PSO implementation considers three optimisation scenarios:
+Two independent XGBoost regression models are trained to predict oil and gas production rates.
 
-1. Oil production maximisation: Maximises cumulative predicted oil production.
-2. GOR minimisation: Minimises the average predicted gas-oil ratio.
-3. Combined optimisation: Evaluates cumulative oil production and average GOR using a combined objective function.
+Bayesian optimisation using "BayesSearchCV" is applied separately to each model. The hyperparameter search uses three-fold "TimeSeriesSplit" cross-validation and minimises mean absolute error (MAE).
 
-5. Algorithm Configuration
+The search parameters include:
 
-The PSO implementation includes configurable parameters such as:
+Hyperparameter| Search range
+Number of estimators| 50–500
+Maximum depth| 3–10
+Learning rate| 0.01–0.30
+Subsample| 0.70–1.00
+Column sampling| 0.70–1.00
 
-- Swarm population size.
-- Number of iterations.
-- Inertia weight.
-- Cognitive coefficient.
-- Social coefficient.
-- Particle velocity and position limits.
+The trained models provide production predictions during the optimisation process.
 
-The actual parameter values and implementation details are specified in the Python source code.
+3. Gas-injection representation
 
-6. Surrogate Model Integration
+Each particle represents eight normalised gas-injection control points.
 
-The algorithm uses the trained XGBoost surrogate model to predict production responses for candidate gas-lift injection profiles.
+The control points are interpolated linearly to generate a complete injection profile across the testing period. Particle positions are bounded between 0 and 1, corresponding to the normalised gas-injection range represented by the training data.
 
-These predictions are used to calculate the objective-function values that guide particle movement and optimisation.
+Only the gas-lift injection feature is modified during optimisation. The other testing-period input features remain fixed.
 
-7. Implementation
+4. Production evaluation
 
-The main Python implementation is contained in:
+The surrogate models predict oil and gas production rates for each candidate injection profile.
 
-"pso_optimisation.py"
+Cumulative oil and gas production are calculated by numerical integration using the trapezoidal rule.
 
-8. Results
+Overall GOR is calculated as:
 
-The PSO optimisation outputs, performance plots and relevant analysis are documented in:
+[
+GOR_{\mathrm{overall}} =
+\frac{\text{Cumulative Gas Production}}
+{\text{Cumulative Oil Production}}
+]
 
-"results/pso/"
+This is a ratio of integrated production volumes, rather than the arithmetic mean of daily GOR values.
 
-and
+Optimisation approaches
 
-"figures/pso/"
+Single-objective PSO
 
-These materials support the evaluation of the resulting gas-lift injection strategies and optimisation performance.
+Two independent optimisation scenarios are implemented:
+
+Maximum cumulative oil production
+
+The algorithm maximises cumulative oil production by minimising its negative value.
+
+Minimum overall GOR
+
+The algorithm minimises the ratio of cumulative gas production to cumulative oil production.
+
+The PSO implementation uses the following parameters:
+
+Parameter| Value
+Swarm size| 50
+Iterations| 100
+Inertia weight| 0.7
+Cognitive coefficient| 1.5
+Social coefficient| 1.5
+Number of control points| 8
+Random seed| 42
+
+Particle velocities and positions are updated using the standard PSO update mechanism. Particle positions are clipped to the normalised range [0, 1].
+
+Multi-objective PSO (MOPSO)
+
+MOPSO addresses the competing objectives simultaneously:
+
+- Maximise cumulative oil production.
+- Minimise overall GOR.
+
+The implementation uses:
+
+- Non-dominated solution comparison.
+- A Pareto archive to retain non-dominated solutions.
+- Crowding distance to encourage solution diversity.
+- Archive-based leader selection.
+- Personal-best updates for individual particles.
+
+The archive has a maximum capacity of 100 solutions.
+
+The final Pareto solutions are sorted according to cumulative oil production. A compromise solution is also selected by calculating the normalised Euclidean distance to the ideal point, representing the best value of each objective.
+
+Results and outputs
+
+The script evaluates the maximum-oil solution, minimum-GOR solution and selected Pareto compromise against measured production over the testing period.
+
+It generates the following files:
+
+CSV outputs
+
+File| Description
+"PSO_Pareto_Front_Results.csv"| Cumulative oil, cumulative gas and overall GOR for the Pareto solutions.
+"PSO_Pareto_Control_Points.csv"| Eight gas-injection control points for each Pareto solution.
+
+Figures
+
+File| Description
+"PSO_Pareto_Front.png"| Trade-off between cumulative oil production and overall GOR.
+"PSO_Oil_Rate_Comparison.png"| Comparison of measured and optimised oil production rates.
+"PSO_GOR_Comparison.png"| Comparison of measured and optimised pointwise GOR profiles.
+"PSO_Injection_Patterns.png"| Historical and optimised gas-lift injection profiles.
+"PSO_Cumulative_Oil.png"| Comparison of cumulative oil production profiles.
+
+The CSV files and figures are saved in the script's current working directory unless output paths are changed.
+
+Requirements
+
+The implementation uses:
+
+- Python
+- NumPy
+- Pandas
+- XGBoost
+- Matplotlib
+- Scikit-learn
+- Scikit-optimize
+
+The script uses "numpy.trapezoid", which requires NumPy 2.0 or later.
+
+Limitations and considerations
+
+- The optimisation is dependent on the predictive accuracy of the XGBoost surrogate models.
+- Gas-injection rates are restricted to the minimum and maximum values represented in the training data.
+- Only gas-lift injection is varied; the other testing-period input features are held constant.
+- The optimisation uses testing-period input conditions and compares model-generated scenarios with measured production over that same period. This is a scenario-analysis exercise, not independent validation of the optimised strategy.
+- The selected compromise solution depends on the normalisation and ideal-point selection method used for the two objectives.
+- The implementation does not establish whether the resulting injection profiles are operationally feasible under all field, facility or gas-availability constraints.
