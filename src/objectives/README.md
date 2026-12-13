@@ -1,82 +1,86 @@
-Optimisation Objective Functions
+Optimisation Objectives
 
-1. Overview
+Overview
 
-This directory contains the mathematical formulations used to evaluate candidate gas-lift injection strategies in the optimisation framework.
+This directory documents the objective functions used in the gas-lift production optimisation project.
 
-The objective functions are designed to assess production performance in terms of cumulative oil production and gas-oil ratio (GOR).
+The objective calculations are implemented directly within the Genetic Algorithm (GA) and Particle Swarm Optimisation (PSO) scripts. No separate objective-function module is currently used.
 
-2. Objective 1: Maximisation of Cumulative Oil Production
+Objective 1: Maximum cumulative oil production
 
-The first objective seeks to maximise cumulative oil production over the selected production period.
+The first objective is to maximise cumulative oil production over the testing period.
 
-Mathematically:
-
-[
-\max f_1 = \sum_{t=1}^{N} q_{o,t}
-]
-
-Where:
-
-- (q_{o,t}) is the predicted oil production rate at time (t).
-- (N) is the number of production observations.
-
-For algorithms requiring minimisation, the objective can be expressed as:
+Cumulative oil production is calculated by numerical integration of the predicted oil production rate:
 
 [
-\min f_1 = -\sum_{t=1}^{N} q_{o,t}
+N_p = \int_{t_0}^{t_f} q_o(t),dt
 ]
 
-3. Objective 2: Minimisation of Average GOR
+where:
 
-The second objective seeks to minimise the average predicted gas-oil ratio over the selected production period.
+- (N_p) is cumulative oil production (stb).
+- (q_o(t)) is the predicted oil production rate (stb/d).
+- (t) represents time in days.
+
+For minimisation-based optimisation algorithms, this objective is represented as:
 
 [
-\min f_2 = \frac{1}{N}\sum_{t=1}^{N} GOR_t
+f_1 = -N_p
 ]
 
-Where:
+Minimising the negative cumulative oil production is equivalent to maximising cumulative oil production.
 
-- (GOR_t) is the predicted gas-oil ratio at time (t).
-- (N) is the number of production observations.
+Objective 2: Minimum overall gas–oil ratio
 
-4. Objective 3: Combined Optimisation
+The second objective is to minimise overall GOR.
 
-The third objective combines cumulative oil production and average GOR into a single objective function.
-
-The implemented formulation is:
+Overall GOR is calculated as the ratio of cumulative gas production to cumulative oil production:
 
 [
-\min f_3 =
-\frac{\exp\left(\sum_{t=1}^{N}q_{o,t}\right)}
-{\overline{GOR}+1}
+GOR_{\mathrm{overall}} =
+\frac{G_p}{N_p}
 ]
 
-Where:
+where:
 
-- (\sum q_{o,t}) represents cumulative predicted oil production.
-- (\overline{GOR}) represents average predicted gas-oil ratio.
+- (G_p) is cumulative gas production (scf).
+- (N_p) is cumulative oil production (stb).
 
-Important: This expression is a placeholder pending verification against the actual Python implementation. The final README must reproduce the exact mathematical formulation used in the code.
+The objective is:
 
-5. Objective Evaluation
+[
+f_2 = GOR_{\mathrm{overall}}
+]
 
-Candidate gas-lift injection strategies are evaluated using the XGBoost surrogate model.
+A lower overall GOR represents lower cumulative gas production relative to cumulative oil production.
 
-The resulting predicted production responses are passed to the objective functions to determine the performance of each candidate solution.
+Multi-objective optimisation
 
-6. Implementation
+Both objectives are considered simultaneously in the multi-objective GA and MOPSO implementations:
 
-The objective-function implementations are contained in:
+[
+\min F(x) =
+\begin{bmatrix}
+-N_p(x)\
+GOR_{\mathrm{overall}}(x)
+\end{bmatrix}
+]
 
-"objective_functions.py"
+where (x) represents the gas-injection control points defining the injection profile.
 
-The functions are used by the Genetic Algorithm and Particle Swarm Optimisation implementations.
+The algorithms identify non-dominated solutions that represent different trade-offs between cumulative oil production and overall GOR.
 
-7. Interpretation
+These solutions form the Pareto front, from which a compromise solution can be selected.
 
-The objectives represent different production optimisation priorities.
+Implementation
 
-Maximising cumulative oil production focuses on production improvement, while minimising average GOR considers the relationship between gas production and oil production.
+The objective calculations are embedded in:
 
-The combined objective provides an alternative evaluation criterion that considers both production and GOR performance.
+- "../genetic_algorithm/ga_optimisation.py"
+- "../particle_swarm/pso_optimisation.py"
+
+Both implementations use numerical integration of predicted production rates to calculate cumulative production.
+
+Important consideration
+
+The optimisation objectives are evaluated using XGBoost-predicted production rates. Consequently, the resulting objective values depend on the accuracy and generalisation capability of the surrogate models.
