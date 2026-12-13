@@ -4,21 +4,22 @@ Gas-Lift Production Optimisation Using Machine Learning and Metaheuristic Algori
 
 This project investigates the optimisation of gas-lift injection rates in oil production wells using machine-learning surrogate modelling and metaheuristic optimisation algorithms.
 
-Gas lift is an artificial lift technique used to improve oil production by injecting gas into the production tubing. However, selecting an appropriate gas injection rate is important because insufficient or excessive gas injection can result in inefficient production performance.
+Gas lift is an artificial lift technique used to improve oil production by injecting gas into the production tubing. Selecting an appropriate gas injection rate is important because insufficient or excessive gas injection can result in inefficient production performance.
 
-The project applies an XGBoost-based surrogate model to represent the relationship between gas-lift injection rates and production responses. The trained surrogate model is subsequently used within two optimisation algorithms: Genetic Algorithm (GA) and Particle Swarm Optimisation (PSO).
+The project uses XGBoost regression models to predict oil and gas production rates based on production and operating variables. These models are incorporated into two metaheuristic optimisation approaches: Genetic Algorithm (GA) and Particle Swarm Optimisation (PSO).
 
-The overall aim is to identify gas-lift injection strategies that improve oil production while considering gas utilisation efficiency.
+The optimisation framework explores alternative gas-injection profiles to investigate the trade-off between cumulative oil production and overall gas–oil ratio (GOR).
 
 2. Project Objectives
 
 The specific objectives are to:
 
-- Develop and apply an XGBoost surrogate model to predict production responses under different gas-lift injection conditions.
-- Implement a Genetic Algorithm (GA) for gas-lift injection-rate optimisation.
-- Implement Particle Swarm Optimisation (PSO) for gas-lift injection-rate optimisation.
-- Evaluate alternative optimisation objectives relating to oil production and gas utilisation.
-- Compare the optimisation approaches based on their respective performance.
+- Develop XGBoost surrogate models for predicting oil and gas production rates.
+- Implement a Genetic Algorithm for gas-lift injection-rate optimisation.
+- Implement Particle Swarm Optimisation for gas-lift injection-rate optimisation.
+- Investigate single-objective optimisation scenarios involving maximum cumulative oil production and minimum overall GOR.
+- Apply multi-objective optimisation to examine the trade-off between oil production and overall GOR.
+- Compare the optimisation approaches and their resulting solutions.
 
 3. Methodology
 
@@ -26,51 +27,72 @@ The project follows a surrogate-assisted optimisation approach consisting of thr
 
 3.1 Surrogate Modelling
 
-XGBoost is employed as the surrogate modelling algorithm to approximate the relationship between the input production variables and the corresponding production responses.
+XGBoost regression is used to model the relationship between production and operating variables and the corresponding oil and gas production rates.
 
-The surrogate model provides predictions that can be evaluated repeatedly during the optimisation process without requiring repeated execution of the original production model.
+Two separate regression models are developed:
+
+- Oil production rate prediction.
+- Gas production rate prediction.
+
+The dataset is divided chronologically into training and testing subsets using a 70:30 split. MinMax scaling is applied, with the scalers fitted using the training data. Bayesian hyperparameter optimisation with time-series cross-validation is used to identify suitable model configurations.
+
+The surrogate models provide predicted production rates for evaluating candidate gas-injection profiles during optimisation.
 
 3.2 Metaheuristic Optimisation
 
-Two population-based optimisation algorithms are implemented:
+Two population-based optimisation algorithms are implemented.
 
 Genetic Algorithm (GA)
 
-The Genetic Algorithm uses evolutionary operations, including selection, crossover and mutation, to explore possible gas-lift injection strategies and identify solutions that satisfy the defined optimisation objectives.
+The Genetic Algorithm uses evolutionary operations, including selection, crossover and mutation, to explore possible gas-lift injection profiles.
+
+The implementation includes single-objective optimisation and multi-objective optimisation using non-dominated sorting and crowding distance to identify Pareto-optimal solutions.
 
 Particle Swarm Optimisation (PSO)
 
-Particle Swarm Optimisation uses the collective search behaviour of particles to explore the solution space and identify promising gas-lift injection strategies.
+Particle Swarm Optimisation uses the collective search behaviour of particles to explore the solution space.
 
-Both algorithms utilise the surrogate model to evaluate candidate solutions.
+The implementation includes single-objective PSO and Multi-Objective Particle Swarm Optimisation (MOPSO). The multi-objective implementation maintains an archive of non-dominated solutions to represent the Pareto front.
 
 3.3 Optimisation Objectives
 
-The optimisation framework considers three objectives:
+The optimisation framework considers two principal objectives:
 
-1. Maximum oil production: Identify gas-lift injection strategies that maximise cumulative oil production.
-2. Minimum gas-oil ratio (GOR): Identify strategies that minimise the average predicted GOR.
-3. Combined objective: Evaluate oil production and average GOR together using a combined objective function.
+1. Maximum cumulative oil production: Identify gas-injection profiles that maximise cumulative oil production over the testing period.
+2. Minimum overall GOR: Identify gas-injection profiles that minimise the ratio of cumulative gas production to cumulative oil production.
 
-The combined objective is formulated to account for cumulative oil production and average GOR.
+These objectives are investigated separately through single-objective optimisation and simultaneously through multi-objective optimisation.
+
+The multi-objective approach identifies trade-offs between cumulative oil production and overall GOR. A compromise solution can subsequently be selected from the resulting Pareto front.
 
 4. Algorithms and Technologies
 
 Component| Technology
 Programming language| Python
 Surrogate modelling| XGBoost
-Optimisation algorithm 1| Genetic Algorithm
-Optimisation algorithm 2| Particle Swarm Optimisation
-Data processing| Python data analysis libraries
-Visualisation| Python plotting Resultsnt
+Optimisation algorithm 1| Genetic Algorithm (GA)
+Optimisation algorithm 2| Particle Swarm Optimisation (PSO)
+Hyperparameter optimisation| Bayesian optimisation
+Data processing| NumPy and pandas
+Data scaling| Scikit-learn
+Visualisation| Matplotlib
 
 5. Results and Evaluation
 
-The repository contains the results and visualisations generated from the Genetic Algorithm and Particle Swarm Optimisation implementations.
+The repository contains the optimisation outputs and visualisations generated by the GA and PSO implementations.
 
-These include relevant optimisation outputs, comparisons of candidate gas-lift injection strategies and plots illustrating the optimisation performance.
+These include:
 
-Detailed numerical results and comparisons will be documented in the respective results directories.
+- Pareto-front visualisations.
+- Oil production rate comparisons.
+- GOR comparisons.
+- Gas-injection profile comparisons.
+- Cumulative oil production plots.
+- CSV files containing multi-objective optimisation results and selected control points.
+
+The results are based on surrogate-model predictions over the testing period. They provide a basis for examining the potential effects of alternative gas-injection profiles rather than demonstrating independently validated field production improvements.
+
+Detailed outputs are organised within the "results/" and "figures/" directories.
 
 6. Applications
 
@@ -78,14 +100,28 @@ The project demonstrates the application of machine learning and metaheuristic o
 
 - Gas-lift injection-rate optimisation.
 - Surrogate-assisted production optimisation.
-- Oil production improvement.
-- Gas utilisation efficiency analysis.
+- Analysis of cumulative oil production.
+- Gas utilisation efficiency analysis using overall GOR.
 - Application of evolutionary and swarm-based optimisation methods in petroleum engineering.
 
-7. References
+7. Repository Structure
 
-The dataset, modelling approaches and optimisation methods used in this project are based on the relevant academic literature and data sources. Supporting references are provided in the "references/" directory.
+- "data/" – Dataset information and usage notes.
+- "src/surrogate_model/" – XGBoost surrogate modelling implementation.
+- "src/genetic_algorithm/" – Genetic Algorithm implementation.
+- "src/particle_swarm/" – Particle Swarm Optimisation implementation.
+- "src/objectives/" – Documentation of the optimisation objectives.
+- "results/" – Numerical optimisation outputs.
+- "figures/" – Generated plots and visualisations.
+- "notebooks/" – Jupyter notebook documentation and analysis.
+- "references/" – Supporting academic and data references.
 
-8. Author
+8. References
+
+The dataset, modelling approaches and optimisation methods used in this project are based on relevant academic literature and data sources. Supporting references are provided in the "references/" directory.
+
+9. Author
+
 Etornam Ahadzie
+
 MSc Petroleum Engineering
