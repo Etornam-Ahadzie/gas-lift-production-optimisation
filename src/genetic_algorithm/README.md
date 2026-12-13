@@ -4,59 +4,99 @@ Genetic Algorithm for Gas-Lift Production Optimisation
 
 This directory contains the Genetic Algorithm (GA) implementation developed for gas-lift production optimisation.
 
-The algorithm uses an evolutionary search approach to identify suitable gas-lift injection-rate profiles that improve production performance based on the defined optimisation objectives.
+The framework combines XGBoost surrogate modelling with evolutionary optimisation techniques to identify gas-lift injection-rate profiles that improve production performance.
 
-2. Algorithm Description
+Two optimisation approaches are implemented:
 
-A Genetic Algorithm is a population-based metaheuristic optimisation technique inspired by the principles of natural selection and genetic evolution.
+- Single-objective Genetic Algorithm.
+- Multi-objective optimisation using Non-dominated Sorting Genetic Algorithm II (NSGA-II).
 
-The algorithm iteratively improves a population of candidate solutions through the following operations:
+2. Surrogate Model Integration
 
-- Initialisation: Generates an initial population of candidate gas-lift injection strategies.
-- Selection: Selects candidate solutions for reproduction based on their fitness.
-- Crossover: Combines selected parent solutions to generate new candidate solutions.
-- Mutation: Introduces variations into candidate solutions to maintain population diversity.
-- Elitism: Preserves selected high-quality solutions across generations.
+The implementation trains two independent XGBoost regression models to predict:
 
-The process continues until the specified termination condition is satisfied.
+- Oil production rate.
+- Gas production rate.
+
+Bayesian optimisation using "BayesSearchCV" is employed to identify suitable model hyperparameters.
+
+The trained models are subsequently used to evaluate candidate gas-lift injection strategies during optimisation.
 
 3. Decision Variables
 
-The optimisation problem involves determining appropriate gas-lift injection rates over the production period.
+The optimisation process represents the gas-lift injection strategy using eight normalised control points.
 
-The injection-rate profile is represented using multiple control points. Intermediate injection rates are obtained through linear interpolation between these points.
+Linear interpolation is applied to convert these control points into a complete injection-rate profile over the testing period.
 
-This representation allows the algorithm to optimise an injection strategy that varies over time rather than relying on a single constant injection rate.
+The normalised injection rates are converted into physical units (MMscf/d) using the injection-rate limits obtained from the training dataset.
 
-4. Optimisation Objectives
+4. Single-Objective Genetic Algorithm
 
-The implementation considers three optimisation scenarios:
+The single-objective GA implementation considers two optimisation scenarios.
 
-1. Oil production maximisation: Maximises cumulative predicted oil production.
-2. GOR minimisation: Minimises the average predicted gas-oil ratio.
-3. Combined optimisation: Evaluates oil production and average GOR using a combined objective function.
+4.1 Cumulative Oil Production Maximisation
 
-The optimisation objective determines how candidate solutions are evaluated and compared.
+The objective is to maximise cumulative predicted oil production over the selected production period.
 
-5. Algorithm Configuration
+For minimisation-based fitness evaluation:
 
-The implementation uses configurable parameters, including:
+[
+f_1=-N_p
+]
 
-- Population size.
-- Number of generations.
-- Mutation probability.
-- Elitism proportion.
-- Tournament selection size.
-- Crossover and mutation operators.
-- Number of gas-lift injection control points.
+4.2 Overall GOR Minimisation
 
-The actual parameter values are defined in the Python implementation.
+The objective is to minimise the overall gas-oil ratio, calculated as the ratio of cumulative gas production to cumulative oil production.
 
-6. Surrogate Model Integration
+[
+f_2=\frac{G_p}{N_p}
+]
 
-Candidate gas-lift injection profiles are evaluated using the trained XGBoost surrogate model.
+Where:
 
-The predicted production responses are subsequently used to calculate the relevant objective-function values.
+- (G_p) represents cumulative gas production.
+- (N_p) represents cumulative oil production.
+
+5. Genetic Algorithm Configuration
+
+The implementation uses the following principal parameters:
+
+Parameter| Value
+Population size| 50
+Number of generations| 100
+Mutation probability| 0.1
+Elitism ratio| 0.1
+Tournament selection size| 3
+Number of control points| 8
+Crossover operator| Simulated Binary Crossover
+Mutation operator| Polynomial Mutation
+
+The implementation also applies elitism to preserve high-performing solutions between generations.
+
+6. Multi-Objective Optimisation Using NSGA-II
+
+NSGA-II is implemented to investigate the trade-off between cumulative oil production and overall GOR.
+
+The two objectives are formulated as:
+
+[
+\min f_1=-N_p
+]
+
+[
+\min f_2=\frac{G_p}{N_p}
+]
+
+The implementation incorporates:
+
+- Non-dominated sorting.
+- Crowding-distance calculation.
+- Rank and crowding-distance-based tournament selection.
+- Simulated Binary Crossover.
+- Polynomial Mutation.
+- Elitist environmental selection.
+
+The final non-dominated solutions represent the Pareto front, illustrating the trade-off between oil production and overall GOR.
 
 7. Implementation
 
@@ -64,14 +104,24 @@ The main Python implementation is contained in:
 
 "ga_optimisation.py"
 
+The script includes data preparation, XGBoost surrogate model training, Bayesian hyperparameter optimisation, single-objective GA optimisation and NSGA-II multi-objective optimisation.
+
 8. Results
 
-The optimisation outputs, performance plots and relevant analysis are documented in:
+The optimisation results are organised in:
 
 "results/ga/"
 
-and
+Relevant visualisations are organised in:
 
 "figures/ga/"
 
-These materials provide the basis for examining the optimisation performance and the resulting gas-lift injection strategies.
+These outputs support the analysis of optimised injection-rate profiles, predicted production responses, optimisation convergence and multi-objective trade-offs.
+
+9. Limitations
+
+The optimisation outcomes depend on the predictive accuracy of the XGBoost surrogate models and the operating conditions represented in the training data.
+
+The injection-rate search limits are also restricted to the minimum and maximum values observed in the training dataset.
+
+The resulting solutions should therefore be interpreted as model-based optimisation outcomes rather than independently validated field operating recommendations.
