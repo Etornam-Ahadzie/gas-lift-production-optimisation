@@ -2,45 +2,118 @@ XGBoost Surrogate Model
 
 1. Overview
 
-This directory contains the implementation of the XGBoost surrogate model used in the gas-lift production optimisation framework.
+This directory contains the XGBoost-based surrogate modelling implementation developed for the gas-lift production optimisation framework.
 
-The surrogate model provides an approximation of the relationship between gas-lift injection conditions and production responses. It is used to evaluate candidate injection strategies during the optimisation process.
+The surrogate model approximates the relationship between production operating conditions and production responses. It is subsequently used to evaluate candidate gas-lift injection strategies within the Genetic Algorithm (GA) and Particle Swarm Optimisation (PSO) frameworks.
 
-2. Model Description
+2. Model Development
 
-Extreme Gradient Boosting (XGBoost) is a gradient-boosted decision-tree algorithm that builds an ensemble of decision trees sequentially to improve predictive performance.
+XGBoost (Extreme Gradient Boosting) is employed to develop two independent regression models:
 
-In this project, XGBoost is employed as the surrogate modelling algorithm to predict production responses based on the relevant operating variables.
+- Oil production prediction model.
+- Gas production prediction model.
 
-The model was selected following the comparative evaluation of XGBoost, Random Forest and ARIMA models in the production forecasting stage.
+The models are trained separately using the same set of input variables but different prediction targets.
 
-3. Role in the Optimisation Framework
+XGBoost was selected following a comparative evaluation of XGBoost, Random Forest and ARIMA models during the production forecasting stage.
 
-The trained surrogate model serves as the predictive component of the optimisation framework.
+3. Input Variables
 
-Its primary functions are to:
+The surrogate modelling implementation uses ten input variables:
 
-- Predict oil production responses.
-- Predict gas production responses.
-- Evaluate candidate gas-lift injection-rate profiles.
-- Provide predicted production responses to the optimisation algorithms.
+Variable| Unit
+Time| days
+Water Volume| stb/d
+Gas-Oil Ratio (GOR)| scf/stb
+Water Cut (WC)| %
+Gas-Lift Injection Volume| MMscf/d
+Casing Pressure| psia
+Tubing Pressure| psia
+Active Pressure| psia
+Line Pressure| psia
+Sandface Pressure| psia
 
-4. Integration with Optimisation Algorithms
+4. Prediction Targets
 
-The XGBoost surrogate model is integrated into both the Genetic Algorithm and Particle Swarm Optimisation implementations.
+The two prediction targets are:
 
-Each algorithm generates candidate gas-lift injection strategies, which are evaluated using the surrogate model and the defined objective functions.
+1. Oil Volume: Daily oil production rate, expressed in stb/d.
+2. Gas Volume: Daily gas production rate, expressed in scf/d.
 
-5. Implementation
+Separate XGBoost regression models are developed for these targets.
 
-The main Python implementation is contained in:
+5. Data Preparation
+
+The implementation follows these data preparation procedures:
+
+- Loading the production dataset from an Excel worksheet.
+- Assigning descriptive column names.
+- Removing observations containing missing values.
+- Sorting observations chronologically using production time.
+- Normalising input variables and prediction targets using MinMax scaling, with a range of 0 to 1.
+- Dividing the dataset chronologically into 70% training data and 30% testing data.
+
+6. Hyperparameter Optimisation
+
+Bayesian optimisation is applied independently to the oil and gas prediction models using "BayesSearchCV".
+
+The search process uses three-fold time-series cross-validation and 50 optimisation iterations.
+
+The hyperparameter search space includes:
+
+Hyperparameter| Search Range
+Number of estimators| 50–500
+Maximum tree depth| 3–10
+Learning rate| 0.01–0.3
+Subsample| 0.7–1.0
+Column subsampling| 0.7–1.0
+
+The best-performing hyperparameter configurations are subsequently used to train the final regression models.
+
+7. Model Evaluation
+
+Model performance is assessed using the following regression metrics:
+
+- Mean Absolute Error (MAE).
+- Root Mean Squared Error (RMSE).
+- Coefficient of Determination (R²).
+
+MAE and RMSE are used as the principal evaluation metrics for comparing predictive performance.
+
+Predicted and actual production values are also compared using scatter plots for both training and testing datasets.
+
+8. Feature Importance Analysis
+
+Feature importance is extracted separately from the trained oil and gas prediction models.
+
+The analysis provides an indication of the relative contribution of the input variables to the predictive performance of each model.
+
+The resulting feature importance plots are used to examine the relative importance of operating and production variables in predicting oil and gas production.
+
+These importance scores represent model-based relationships and should not be interpreted as direct evidence of causal effects.
+
+9. Role in Gas-Lift Optimisation
+
+The trained XGBoost models serve as surrogate models within the gas-lift optimisation framework.
+
+The optimisation algorithms generate candidate gas-lift injection-rate profiles, which are incorporated into the model input variables to predict the corresponding production responses.
+
+The predicted oil and gas production responses are subsequently used to evaluate the optimisation objectives.
+
+Both GA and PSO utilise this surrogate modelling approach.
+
+10. Implementation
+
+The main implementation is contained in:
 
 "xgboost_surrogate.py"
 
-The model configuration, input variables, prediction procedure and any preprocessing requirements should be documented alongside the implementation.
+The script includes data preparation, model training, Bayesian hyperparameter optimisation, model evaluation, prediction visualisation and feature importance analysis.
 
-6. Limitations
+11. Limitations and Considerations
 
-The optimisation results depend on the predictive accuracy and generalisation capability of the surrogate model.
+The predictive performance of the surrogate models depends on the quality and representativeness of the historical production data.
 
-Consequently, the resulting injection strategies should be interpreted within the range of operating conditions represented by the training data.
+The optimisation results are also influenced by the accuracy of the surrogate predictions and the operating conditions represented in the training dataset.
+
+The model should therefore be applied within an appropriate range of operating conditions, with care taken when evaluating injection strategies outside the observed data range.
